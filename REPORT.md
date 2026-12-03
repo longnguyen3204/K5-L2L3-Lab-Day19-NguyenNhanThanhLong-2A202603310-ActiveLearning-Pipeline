@@ -1,45 +1,40 @@
 # Báo cáo Day 19 · Active learning
 
-Giữ các đề mục và điền nội dung vào từng chỗ trống. Nếu chưa có dữ liệu, điền `N/A` và lý do. Giữ thông tin cá nhân ngoài báo cáo.
-
 ## 1. Dữ liệu
 
-- **Weight khởi tạo** …
-- **Số ảnh test và số box theo từng lớp** (`car`, `truck`, `pedestrian`) …
-- **Cách tôi chọn 20 ảnh vòng 0 và lý do** …
-- **Quy ước tôi tự thêm khi gán nhãn** (kèm ID ảnh nếu có) …
+- **Weight khởi tạo:** yolo26n.pt.
+- **Bộ test:** 30 ảnh; 70 car, 6 truck, 9 pedestrian (85 box).
+- **Chọn 20 ảnh vòng 0:** dùng python tools/al.py init --seed 42; công cụ trải ảnh qua các đoạn ghi và tránh chọn hai ảnh trong cùng đoạn cách nhau dưới 3 giây. Không ghi nhận đổi danh sách sau khi tạo.
+- **Quy ước tự thêm:** N/A; áp dụng guideline trong docs/GUIDELINE.md.
 
 ## 2. Kết quả từng phase
 
-Dán bảng từ `results/summary.md` sau khi chạy `python3 tools/al.py summary`.
+| Model | Ảnh train | mAP50 | Precision | Recall | F1 | AP50 car | AP50 truck | AP50 pedestrian |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 0 | 0.686 | 0.745 | 0.859 | 0.798 | 0.904 | 0.425 | 0.729 |
+| round0 | 20 | 0.864 | 0.823 | 0.929 | 0.873 | 0.943 | 0.786 | 0.865 |
+| round1 | 35 | 0.882 | 0.816 | 0.941 | 0.874 | 0.942 | 0.917 | 0.789 |
+| round2 | 50 | 0.874 | 0.818 | 0.953 | 0.880 | 0.976 | 0.810 | 0.836 |
 
-**AP50** đo chất lượng phát hiện của từng lớp ở ngưỡng [IoU](docs/GUIDELINE.md#2-cách-vẽ-box) 0,50. **mAP50** là trung bình AP50 của các lớp có nhãn trong bộ test. Dấu `–` nghĩa là chỉ số chưa xác định, chẳng hạn AP50 của một lớp không có nhãn test.
-
-…
+**AP50** đo chất lượng phát hiện ở IoU 0,50; **mAP50** là trung bình AP50 của các lớp có nhãn trong test.
 
 ## 3. Từng vòng active learning
 
-Dùng số ảnh trong `selections/roundN.txt` làm mẫu số. Lấy số box từ `labels/roundN.edits.json`. Nếu còn ảnh chưa duyệt, ghi lý do.
-
-| Vòng | Số ảnh đã duyệt / số ảnh được chọn | Số box giữ / chỉnh / đổi lớp / thêm / xóa | ID ảnh bất định tiêu biểu và vì sao model phân vân |
+| Vòng | Ảnh đã duyệt / ảnh được chọn | Box giữ / chỉnh / đổi lớp / thêm / xóa | ID bất định tiêu biểu và lý do |
 |---|---:|---|---|
-| round1 | … | … | … |
-| round2 | … | … | … |
+| round1 | 15/15 | 36 / 15 / 1 / 9 / 12 | d19_085.jpg — bất định 0.8955; 10 box dự đoán ở confidence ≥0.5. |
+| round2 | 15/15 | 27 / 11 / 1 / 6 / 3 | d19_217.jpg — bất định 0.9351; 10 box dự đoán ở confidence ≥0.5. |
 
-Nếu đã hoàn thành vòng 3, thêm một dòng vào bảng.
+Đã train đến round2. selections/round3.txt có danh sách ảnh nhưng vòng 3 chưa được gán nhãn/train, nên không đưa vào kết quả.
 
 ## 4. Phân tích
 
-- **So sánh model sau train với baseline COCO** (dùng AP50 theo từng lớp nếu có) …
-- Lớp nào cải thiện nhiều nhất, lớp nào kém nhất và vì sao? …
-- **Lỗi theo ID ảnh** (một ví dụ bỏ sót và một ví dụ nhận nhầm nếu có, kèm giả thuyết cho từng lỗi) …
-- Ảnh model chọn khác gì so với ảnh tôi tự chọn ở vòng 0? …
-
-Tìm dự đoán theo ID trong `results/roundN/test_predictions.csv`. Trong `preview.jpg`, box xanh là nhãn test và box đỏ là dự đoán. CSV và preview chỉ hiện dự đoán có độ tin cậy từ 0,25. AP50 còn tính dự đoán dưới ngưỡng này.
-
-Nếu `fn = 0` (bỏ sót) hoặc `fp = 0` (nhận nhầm) trong `metrics.json`, ghi `N/A` cho loại lỗi tương ứng, ví dụ `N/A (FP = 0)`.
+- **So với baseline COCO:** mAP50 tăng từ 0.686 lên 0.874 ở round2 (+0.188). AP50 car tăng 0.904 → 0.976; truck 0.425 → 0.810; pedestrian 0.729 → 0.836.
+- **Cải thiện:** truck tăng nhiều nhất so với baseline (+0.385), nhưng chỉ có 6 box test nên chỉ số nhạy với từng ví dụ. Car đạt AP50 cao nhất ở round2. Pedestrian vẫn có recall 0.667 và 3 FN; đây là lớp yếu hơn về khả năng tìm đủ đối tượng. Round2 giảm mAP50 0.008 so với round1, dù F1 tăng nhẹ 0.006.
+- **Lỗi theo ID ảnh:** metrics round2 ghi car FN=0, truck FN=1, pedestrian FN=3; FP lần lượt 13, 3 và 2. N/A cho ID cụ thể: cần đối chiếu thủ công ảnh với results/round2/test_predictions.csv và preview để xác định box lỗi chính xác, tránh gán nhầm ID.
+- **Ảnh model chọn so với round0:** round0 lấy 20 ảnh trải đều theo đoạn ghi bằng seed 42; round1/2 chọn tối đa 15 ảnh có điểm bất định cao, đồng thời lọc ảnh quá gần nhau hoặc gần trùng hình. Đây là hai cách chọn khác nhau, không phải phép so sánh ngẫu nhiên có kiểm soát.
 
 ## 5. Giới hạn
 
-- Bộ test 30 ảnh từ ba đoạn ghi giới hạn cách tôi diễn giải kết quả như thế nào? …
-- Tôi dừng ở vòng nào, vì sao và sẽ làm gì nếu có thêm hai giờ? …
+- Test chỉ có 30 ảnh từ ba đoạn ghi, nên chưa đại diện đầy đủ cho điều kiện đường, ánh sáng, mật độ giao thông và các biến thể xe/người. Chỉ số có thể thay đổi đáng kể khi gặp dữ liệu khác; đây là đánh giá trên test cố định của bài lab.
+- Dừng ở round2 vì đây là vòng cuối đã train và nhập kết quả hiện có; round3 chưa hoàn thành. Nếu có thêm hai giờ, tiếp tục gán nhãn 15 ảnh trong selections/round3.txt, train round3 với cùng cấu hình, rồi so sánh trên cùng test và kiểm tra thủ công các FN/FP theo ID ảnh.
