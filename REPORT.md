@@ -31,7 +31,7 @@
 
 - **So với baseline COCO:** mAP50 tăng từ 0.686 lên 0.874 ở round2 (+0.188). AP50 car tăng 0.904 → 0.976; truck 0.425 → 0.810; pedestrian 0.729 → 0.836.
 - **Cải thiện:** truck tăng nhiều nhất so với baseline (+0.385), nhưng chỉ có 6 box test nên chỉ số nhạy với từng ví dụ. Car đạt AP50 cao nhất ở round2. Pedestrian vẫn có recall 0.667 và 3 FN; đây là lớp yếu hơn về khả năng tìm đủ đối tượng. Round2 giảm mAP50 0.008 so với round1, dù F1 tăng nhẹ 0.006.
-- **Lỗi theo ID ảnh:** metrics round2 ghi car FN=0, truck FN=1, pedestrian FN=3; FP lần lượt 13, 3 và 2. N/A cho ID cụ thể: cần đối chiếu thủ công ảnh với results/round2/test_predictions.csv và preview để xác định box lỗi chính xác, tránh gán nhầm ID.
+- **Lỗi theo ID ảnh (round2, confidence ≥0,25 và IoU <0,50):** FN `truck` tại `d19_070.jpg`; giả thuyết: xe truck bị che khuất một phần hoặc hình dáng xe chuyên dụng khác các ví dụ model học được. FP `car` tại `d19_070.jpg` (confidence 0,49; box dự đoán xấp xỉ x=327–480, y=124–197); giả thuyết: model nhầm xe pickup/xe chuyên dụng với car hoặc box bị lệch. Cần xem preview để xác nhận nguyên nhân hình ảnh. Tổng metrics round2: FN car/truck/pedestrian = 0/1/3; FP = 13/3/2.
 - **Ảnh model chọn so với round0:** round0 lấy 20 ảnh trải đều theo đoạn ghi bằng seed 42; round1/2 chọn tối đa 15 ảnh có điểm bất định cao, đồng thời lọc ảnh quá gần nhau hoặc gần trùng hình. Đây là hai cách chọn khác nhau, không phải phép so sánh ngẫu nhiên có kiểm soát.
 
 ## 5. Giới hạn
